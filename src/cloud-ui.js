@@ -44,7 +44,7 @@ export function initializeCloudUi({ localFiles, download }) {
     const input = node('input', { name, type, autocomplete: name === 'password' ? 'current-password' : undefined, required: required ? '' : undefined, placeholder });
     wrap.append(input); return wrap;
   };
-  const render = () => {
+  const render = (opening = false) => {
     section.replaceChildren();
     const heading = node('div', { class: 'cloud-heading' });
     const title = node('div'); title.append(node('h2', { id: 'cloud-heading' }, 'Облачные поездки'));
@@ -52,6 +52,7 @@ export function initializeCloudUi({ localFiles, download }) {
     const network = node('p', { class: 'cloud-network', 'data-cloud-network': '', 'data-kind': navigator.onLine ? 'info' : 'offline' }, navigator.onLine ? 'Состояние сети: онлайн' : 'Состояние сети: офлайн');
     section.append(network, node('p', { class: 'cloud-operation', 'data-cloud-operation': '', 'aria-live': 'polite' }, ''));
     if (!cloud) { section.append(node('p', { class: 'cloud-note' }, 'Облачный доступ не настроен. Локальные материалы и файлы остаются на этом устройстве.')); return; }
+    if (opening) { status('Загружаем облачные поездки…'); return; }
     if (!session) {
       section.append(node('p', { class: 'cloud-note' }, 'Войдите в существующий аккаунт. Создание аккаунта здесь недоступно.'));
       const form = node('form', { class: 'cloud-form', 'data-form': 'login' });
@@ -160,11 +161,18 @@ export function initializeCloudUi({ localFiles, download }) {
   };
   const open = async () => {
     if (opened) return;
-    opened = true; const openingGeneration = ++generation; render();
+    opened = true; const openingGeneration = ++generation; render(true);
     if (!cloud) { dialog.showModal(); return; }
     dialog.showModal();
-    try { const { data } = await checked(cloud.auth.getSession()); if (!opened || generation !== openingGeneration) return; session = data?.session || null; render(); if (session) await refresh(openingGeneration); }
-    catch (error) { status(safeError(error), 'error'); }
+    try {
+      const { data } = await checked(cloud.auth.getSession());
+      if (!dialog.open || generation !== openingGeneration) return;
+      session = data?.session || null;
+      if (session) await refresh(openingGeneration);
+      else render();
+    } catch (error) {
+      if (dialog.open && generation === openingGeneration) { render(); status(safeError(error), 'error'); }
+    }
   };
   dialog.addEventListener('close', () => { opened = false; generation++; busy = null; });
   dialog.addEventListener('click', async event => {
