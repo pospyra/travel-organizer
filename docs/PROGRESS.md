@@ -3,6 +3,72 @@
 Обновлено: 03.12.2026. Требования: [TRAVEL_APP_SPEC.md](TRAVEL_APP_SPEC.md).
 Последовательность, архитектурные решения, критерии: [implementation-plan.md](implementation-plan.md).
 
+## Сессия 4: исправление сборки Vercel и разрешение публичного кода
+
+- Владелец явно разрешил публичный репозиторий без личных материалов/секретов.
+  Прежнее ожидание решения о private больше не блокирует commit/push.
+- Получен точный Vercel-лог: `Unapproved browser environment variable: VITE_VERCEL_GIT_REPO_ID`.
+  До правки дефект воспроизведён локально той же переменной: check:dist завершился с кодом 1.
+- В scripts/check-dist.mjs добавлен конечный перечень официальных публичных framework env
+  Vercel. Исключение по произвольному префиксу не вводилось. Неизвестные VITE-переменные,
+  приватные файлы, sb_secret и JWT service_role остаются запрещены.
+- Добавлены CLI-регрессии scripts/check-dist.test.js: вся документированная метаинформация,
+  отклонение неизвестных/секретных имён, запрет ключей и лишнего файла в dist.
+- На Node 22.23.5 проходят 11/11 tests, build и check:dist с введённым VITE_VERCEL_GIT_REPO_ID.
+  Вместе отправляется ранее проверенное исправление транзакции pgTAP Storage DELETE.
+- Cloud-deployment.md теперь требует новый deployment из последнего main, а не повторную
+  сборку старого Initial-коммита. Код UI, IndexedDB и рабочие RLS-политики не менялись.
+- После независимого ревью изменения предназначены для commit/push в main.
+  Фактическое выполнение remote CI и состояние Vercel сверять по
+  [Actions](https://github.com/pospyra/travel-organizer/actions) / commit statuses нового коммита.
+  Полный облачный тест не подменяется локальными 11 тестами.
+
+Полный состав текущего исправления (включая оставшиеся с сессии 3 файлы):
+`scripts/check-dist.mjs`, `scripts/check-dist.test.js`,
+`supabase/tests/database/shared_trip_security_test.sql`, `README.md`,
+`docs/cloud-deployment.md`, `docs/PROGRESS.md`.
+Остаток для реальной публикации: Ready deployment Vercel из исправленного main и его
+постоянный HTTPS-адрес. Доступ агента к Vercel API по-прежнему не подтверждён, настройки
+production secrets/автоматических миграций не активировались. Дополнительных вопросов о
+приватности нет. UI авторизации и общей синхронизации по-прежнему будущие этапы.
+
+## Сессия 3: подключённые аккаунты и подготовка публикации
+
+- Владелец создал Vercel-аккаунт и подключил GitHub; на скриншоте Supabase уже создан
+  отдельный Healthy Free-проект в организации. Повторная регистрация не нужна.
+- Подтверждён remote `https://github.com/pospyra/travel-organizer.git`, main Initial
+  `55497d9`, локальная ветка совпала с remote. Saved Git Credential Manager позволяет
+  обращаться к GitHub API; токен используется только в памяти и не записывается в исходники/логи.
+- GitHub API показал `private=false`. Попытки переключить visibility отклонены HTTP 422:
+  функция private недоступна для одного из collaborators/invitees. Единственный collaborator
+  — pospyra/admin, приглашений нет. Вопрос владельцу о допустимости публичного кода задан;
+  до ответа исправление в публичный remote не отправлялось. Ограничение GitHub не обходилось.
+- Реальный [Actions-run 47060215530](https://github.com/pospyra/travel-organizer/actions/runs/47060215530)
+  выполнил migration/reset/lint, но упал на pgTAP DELETE: платформа Storage запрещает прямое
+  SQL-удаление без session setting. В SQL-тест добавлен `SET LOCAL storage.allow_delete_query=true`
+  внутри BEGIN/ROLLBACK для синтетических метаданных без файлов. Production migration/RLS
+  не изменены. Независимый review исправления — без замечаний. Новый полный CI ещё не запускался.
+- Самостоятельно установлен и активирован Node 22.23.5 через nvm; npm.cmd 10.9.9.
+  На Node 22: tests 8/8, build успешен, check:dist успешен, npm audit 0; git diff --check
+  без ошибок (есть стандартное предупреждение LF→CRLF). Docker локально не устанавливался:
+  для использования опубликованного сайта и проверки схемы в GitHub Actions он не нужен.
+- Vercel в доступном браузере перенаправил на login, Vercel/Supabase CLI credentials и
+  подключённые интеграции текущей сессии отсутствуют. Авторизация владельца в её браузере
+  подтверждена сообщением, но доступ к настройкам агентом этим не подтверждён. Запрошена
+  только ссылка Vercel/production URL, без паролей и ключей. Затем через GitHub commit status
+  найден существующий проект `pospyras-projects/travel-organizer`, deployment
+  `dpl_BQuA6S5tGxbXX53GbGqvTrgh5jyb` имеет failure. API deployment/logs без авторизации
+  возвращает 403. Запрос ссылки больше не актуален; владельцу предложено передать последние
+  строки Build Logs. Причина Vercel-ошибки не установлена; не подменять её причиной CI-ошибки.
+- В cloud-deployment.md добавлен короткий путь Import → Deploy → production URL → установка
+  на Android/iPhone; README актуализирован. Это текущий локальный UI без общей синхронизации.
+
+Файлы сессии 3: `supabase/tests/database/shared_trip_security_test.sql`,
+`docs/cloud-deployment.md`, `README.md`, `docs/PROGRESS.md`.
+Остаток: решение о приватности GitHub, загрузка исправления/успешный CI, Vercel-публикация
+и production URL, настройки сервисов для автоматических миграций/деплоя. Действия владельца
+нужны для недоступных агенту аккаунтов; локальных установок от владельца не требуется.
+
 ## Сессия 2: подготовка бесплатного облака и обновления PWA
 
 Отдельная задача владельца разрешила инфраструктуру GitHub/Vercel/Supabase и безопасное

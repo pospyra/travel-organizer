@@ -1,6 +1,10 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
+-- Test-only synthetic metadata: no backing files are created, and everything is
+-- rolled back below. Allow the Storage API's delete session setting so DELETE
+-- assertions exercise RLS rather than the platform's direct-SQL safety trigger.
+set local storage.allow_delete_query = 'true';
 select no_plan();
 
 create temporary table _ids (key text primary key, id uuid not null);
