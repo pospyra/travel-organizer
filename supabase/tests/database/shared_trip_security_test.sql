@@ -169,10 +169,22 @@ select throws_ok(
 reset role;
 
 select ok((select pubinsert and pubupdate and not pubdelete and not pubtruncate from pg_publication where pubname = 'supabase_realtime'), 'Realtime publication sends only INSERT and UPDATE events');
-select has_policy('storage', 'objects', 'travel_documents_select_member', 'private object select is scoped to metadata and membership');
-select has_policy('storage', 'objects', 'travel_documents_insert_bound_metadata', 'object insert requires matching material metadata');
-select has_policy('storage', 'objects', 'travel_documents_update_bound_metadata', 'object update remains scoped to matching metadata');
-select has_policy('storage', 'objects', 'travel_documents_delete_bound_metadata', 'object delete remains scoped to matching metadata');
+select ok(exists (
+  select 1 from pg_catalog.pg_policies where schemaname = 'storage' and tablename = 'objects'
+    and policyname = 'travel_documents_select_member'
+), 'private object select policy exists');
+select ok(exists (
+  select 1 from pg_catalog.pg_policies where schemaname = 'storage' and tablename = 'objects'
+    and policyname = 'travel_documents_insert_bound_metadata'
+), 'object insert policy exists');
+select ok(exists (
+  select 1 from pg_catalog.pg_policies where schemaname = 'storage' and tablename = 'objects'
+    and policyname = 'travel_documents_update_bound_metadata'
+), 'object update policy exists');
+select ok(exists (
+  select 1 from pg_catalog.pg_policies where schemaname = 'storage' and tablename = 'objects'
+    and policyname = 'travel_documents_delete_bound_metadata'
+), 'object delete policy exists');
 select is((select public from storage.buckets where id = 'travel-documents'), false, 'travel document bucket is private');
 select is((select file_size_limit from storage.buckets where id = 'travel-documents'), 52428800::bigint, 'bucket limit is 50 MiB');
 

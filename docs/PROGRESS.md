@@ -22,6 +22,12 @@
   Фактическое выполнение remote CI и состояние Vercel сверять по
   [Actions](https://github.com/pospyra/travel-organizer/actions) / commit statuses нового коммита.
   Полный облачный тест не подменяется локальными 11 тестами.
+- Исправления отправлены коммитом `af6a639`. Реальный
+  [run 47080205259](https://github.com/pospyra/travel-organizer/actions/runs/47080205259)
+  прошёл миграцию/lint и первые 39 pgTAP assertions, затем остановился из-за отсутствующей
+  в bundled pgTAP функции has_policy. Четыре проверки наличия политик заменены на
+  pgTAP ok(exists(...pg_catalog.pg_policies...)); фактические CRUD/RLS-проверки сохранены.
+  Новый CI после этой отдельной совместимости должен быть проверен на новом коммите.
 
 Полный состав текущего исправления (включая оставшиеся с сессии 3 файлы):
 `scripts/check-dist.mjs`, `scripts/check-dist.test.js`,
