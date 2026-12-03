@@ -28,6 +28,15 @@
   в bundled pgTAP функции has_policy. Четыре проверки наличия политик заменены на
   pgTAP ok(exists(...pg_catalog.pg_policies...)); фактические CRUD/RLS-проверки сохранены.
   Новый CI после этой отдельной совместимости должен быть проверен на новом коммите.
+- Финальное исправление отправлено коммитом `c6c9134`. Облачный
+  [run 47080821343](https://github.com/pospyra/travel-organizer/actions/runs/47080821343)
+  **success**: 11 Node-тестов, build/check:dist, migration/reset, lint без ошибок и
+  все 45 pgTAP-проверок PASS на настоящем Supabase в одноразовом runner.
+  Production job корректно skipped: PRODUCTION_DEPLOY_ENABLED не включён, remote secrets
+  не настроены. Этот успешный CI подтверждает тестовую инфраструктуру, а не миграцию
+  проекта владельца или Ready в Vercel. Рабочая Supabase БД не изменялась.
+  Документирование результата публикуется отдельно с [skip ci]: код не меняется,
+  повторять успешный полный тест только из-за записи результата не требуется.
 
 Полный состав текущего исправления (включая оставшиеся с сессии 3 файлы):
 `scripts/check-dist.mjs`, `scripts/check-dist.test.js`,

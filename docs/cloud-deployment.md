@@ -51,9 +51,11 @@ GitHub-репозиторий публичный; 03.12.2026 владелец я
 Первый Actions-run выявил ошибку теста удаления Storage: новый Supabase блокирует прямой
 SQL DELETE даже в тесте. Исправление подготовлено только внутри транзакции pgTAP,
 политики рабочей БД не ослаблялись. Оба исправления отправляются в main после локальных
-проверок и независимого ревью. Результат полного облачного теста смотреть в
-[GitHub Actions](https://github.com/pospyra/travel-organizer/actions) для соответствующего коммита;
-одни локальные Node-тесты не подтверждают полный Supabase pgTAP или реальный Vercel Ready.
+проверок и независимого ревью. Полный облачный
+[run 47080821343](https://github.com/pospyra/travel-organizer/actions/runs/47080821343)
+для коммита c6c9134 прошёл: 11 Node-тестов, сборка, lint и 45 pgTAP-проверок.
+Production job skipped, поэтому миграция проекта владельца и реальный Vercel Ready
+этим запуском не подтверждаются. Для первого просмотра нужен новый deployment main из шага 3.
 
 Это публикация **текущего прототипа**: на каждом устройстве пока отдельные данные.
 Совместный доступ двух аккаунтов появится после реализации клиентского Auth/синхронизации.
@@ -62,7 +64,7 @@ SQL DELETE даже в тесте. Исправление подготовлен
 Далее — полная инструкция для разработчика. На Windows можно вызывать `npm.cmd` вместо
 `npm`, если PowerShell блокирует npm.ps1; менять ExecutionPolicy не требуется.
 
-Дата проверки источников: 03.12.2026. Архитектура: приватный GitHub → GitHub Actions →
+Дата проверки источников: 03.12.2026. Архитектура: публичный исходный код GitHub → GitHub Actions →
 Supabase Free (миграции) → Vercel Hobby (клиент). IndexedDB остаётся на устройствах.
 После публикации домашний компьютер не участвует в работе приложения. Docker нужен
 только для проверки схемы разработчиком/в CI, не для обслуживания приложения.
@@ -113,11 +115,13 @@ npx --no-install supabase stop
 с моделями служебных схем Auth/Storage. Это полезная локальная проверка SQL и прав,
 но не замена pgTAP на Supabase, проверки signed URLs, HTTP API и двух реальных аккаунтов.
 
-## 2. Создать приватный GitHub-репозиторий
+## 2. GitHub-репозиторий исходного кода
 
-Аккаунт уже есть. В этой папке локальный Git и ветка main инициализированы; коммита ещё нет.
+Для текущего проекта этот раздел уже выполнен: remote — `pospyra/travel-organizer`, main
+загружен, открытый исходный код согласован владельцем. Команды ниже — только для создания
+нового репозитория с нуля; повторно запускать их для существующего проекта не нужно.
 Проверить список файлов. `materials` HTML/ссылка, .env, .vercel и локальные данные исключены;
-`materials/README.md` допустим. Не добавлять секреты даже в приватный репозиторий.
+`materials/README.md` допустим. Личные материалы и секреты не добавлять в исходный код.
 
 ```powershell
 git status --short
@@ -126,7 +130,7 @@ git add .gitignore .vercelignore .env.example AGENTS.md README.md docs index.htm
 git diff --cached --name-only
 git diff --cached --check
 git commit -m "Prepare free cloud deployment and safe PWA updates"
-gh repo create travel-organizer --private --source=. --remote=origin
+gh repo create travel-organizer --public --source=. --remote=origin
 git push -u origin main
 ```
 
