@@ -27,6 +27,8 @@ test('migration enforces membership, ownership, same-trip links and private Stor
     `);
     const migration = await readFile(new URL('../supabase/migrations/20261203000100_shared_trip_foundation.sql', import.meta.url), 'utf8');
     await db.exec(migration);
+    const documentsMigration = await readFile(new URL('../supabase/migrations/20261203000200_shared_documents.sql', import.meta.url), 'utf8');
+    await db.exec(documentsMigration);
     const owner = '10000000-0000-4000-8000-000000000001';
     const member = '10000000-0000-4000-8000-000000000002';
     const outsider = '10000000-0000-4000-8000-000000000003';
@@ -51,7 +53,11 @@ test('migration enforces membership, ownership, same-trip links and private Stor
     const material = '20000000-0000-4000-8000-000000000001';
     const storagePath = `${trip}/${material}/1/test.pdf`;
     await db.query("insert into public.materials(id,trip_id,title,category,resource_type,storage_path) values ($1,$2,'PDF','Documents','file',$3)", [material, trip, storagePath]);
+    assert.equal((await db.query('select count(*)::int as n from public.list_shared_documents($1)', [trip])).rows[0].n, 0,
+      'file metadata without a Storage object stays pending');
     await db.query("insert into storage.objects(bucket_id,name) values ('travel-documents',$1)", [storagePath]);
+    assert.equal((await db.query('select count(*)::int as n from public.list_shared_documents($1)', [trip])).rows[0].n, 1,
+      'file appears in shared documents after Storage object is ready');
     assert.equal(await count('storage.objects'), 1);
     const expense = '30000000-0000-4000-8000-000000000001';
     await db.query("insert into public.expenses(id,trip_id,name,amount,currency,rate_rub_per_unit,expense_date,category,paid_by_user_id) values ($1,$2,'Dinner',100,'THB',2.5,current_date,'Food',$3)", [expense, trip, member]);
@@ -67,6 +73,8 @@ test('migration enforces membership, ownership, same-trip links and private Stor
     assert.equal(await count('public.materials'), 1);
     assert.equal(await count('public.expenses'), 1);
     assert.equal(await count('storage.objects'), 1);
+    assert.equal((await db.query('select count(*)::int as n from public.list_shared_documents($1)', [trip])).rows[0].n, 1,
+      'active member can read ready shared documents');
     assert.equal((await db.query('select created_by from public.materials')).rows[0].created_by, owner);
     await db.query("update public.materials set title='Updated by member' where id=$1", [material]);
     assert.equal((await db.query('select updated_by from public.materials')).rows[0].updated_by, member);
@@ -78,6 +86,8 @@ test('migration enforces membership, ownership, same-trip links and private Stor
 
     await as('authenticated', outsider);
     for (const table of ['public.trips', 'public.trip_members', 'public.materials', 'public.expenses', 'public.tasks', 'storage.objects']) assert.equal(await count(table), 0, table);
+    assert.equal((await db.query('select count(*)::int as n from public.list_shared_documents($1)', [trip])).rows[0].n, 0,
+      'outsider cannot list shared documents');
     await denied("insert into public.tasks(trip_id,name) values ($1,'Not mine')", [trip]);
     await denied("insert into storage.objects(bucket_id,name) values ('travel-documents',$1)", [storagePath + '.another']);
     assert.equal((await db.query('delete from public.materials where id=$1 returning id', [material])).rows.length, 0);
@@ -86,6 +96,7 @@ test('migration enforces membership, ownership, same-trip links and private Stor
     await as('anon');
     await denied('select * from public.trips');
     await denied("select public.create_trip('Anonymous')");
+    await denied('select * from public.list_shared_documents($1)', [trip]);
     assert.equal(await count('storage.objects'), 0);
     await denied("insert into storage.objects(bucket_id,name) values ('travel-documents',$1)", [storagePath + '.anon']);
 
@@ -94,6 +105,8 @@ test('migration enforces membership, ownership, same-trip links and private Stor
     await as('authenticated', member);
     assert.equal(await count('public.trips'), 0);
     assert.equal(await count('storage.objects'), 0);
+    assert.equal((await db.query('select count(*)::int as n from public.list_shared_documents($1)', [trip])).rows[0].n, 0,
+      'revoked member cannot list shared documents');
     await denied("insert into public.tasks(trip_id,name) values ($1,'Revoked')", [trip]);
     await as('authenticated', owner);
     assert.equal(await count('public.materials'), 1);

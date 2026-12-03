@@ -28,6 +28,8 @@ jobs:
       - run: npx --no-install supabase db reset
       - run: npx --no-install supabase db lint --schema public,private --fail-on error
       - run: npx --no-install supabase test db
+      - name: Verify disposable Supabase Auth, REST, and Storage APIs
+        run: node scripts/shared-api.mjs
       - name: Stop disposable database
         if: always()
         run: npx --no-install supabase stop
