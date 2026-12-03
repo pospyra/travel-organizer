@@ -1,0 +1,13 @@
+# Supabase schema contract
+
+This is an infrastructure foundation for the current IndexedDB stores (`trips`, `materials`, `expenses`, `tasks`). It is not the client sync implementation and it does not migrate existing browser data.
+
+- A trip has one immutable owner and at most one active collaborator. The owner creates trips with `create_trip` and adds/removes an existing Auth user by UUID with `add_trip_member` / `remove_trip_member`. There is no invitation token, email lookup, profile, or open self-join flow yet.
+- Authenticated trip members can read and edit trip content. Membership rows are readable only by active members and writable only by the security-definer RPCs. Ownership and creator fields cannot be changed by clients. `private` helper functions use a fixed search path and are not exposed by the Data API config.
+- Direction/category values remain labels on records, matching the current prototype. A structured destinations/categories model can be introduced with same-trip composite foreign keys when those concepts become editable entities.
+- Expenses retain exact numeric source amount and RUB-per-unit rate. `total_rub` is a generated, two-decimal rounded value; RUB expenses require a rate of exactly 1. The payer may be null for shared/unspecified payment, otherwise must be a member of the same trip.
+- Material rows contain metadata only. File paths must be exactly bound to the same trip, material UUID and version (`trip_id/material_id/version/file_name`). Upload a metadata row before uploading its object. Use Storage API operations, never direct writes to `storage.objects`. The private bucket caps size at 50 MiB and accepts PDF, PNG, JPEG, WebP, plain text, HTML, KML and KMZ MIME types.
+- Metadata deletion/version replacement must remove the prior object through the Storage API first. Stale object cleanup is an app/maintenance task; no privileged trigger deletes Storage files. The future client should issue short-lived signed URLs only after user action; no signed URL endpoint is implemented here.
+- Realtime publication includes only `trips`, `materials`, `expenses`, and `tasks`; RLS remains enabled and `trip_members` is excluded. The publication sends only INSERT and UPDATE events: PostgreSQL Realtime DELETE events do not apply RLS filters and can expose deleted row identity. Clients must reconcile deletions with a regular RLS-protected pull; tombstones/outbox behavior is future sync work. Realtime is a notification channel, not an offline sync/outbox implementation.
+- Synthetic Auth users in pgTAP are transaction-scoped and rolled back. No live account, cloud project, storage object, invitation, or local-data migration is created by these files.
+

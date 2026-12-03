@@ -1,0 +1,13 @@
+node_modules/
+dist/
+.env
+.env.*
+!.env.example
+materials/*
+!materials/README.md
+*.local
+.playwright-mcp/
+.vercel/
+supabase/.temp/
+supabase/.branches/
+coverage/

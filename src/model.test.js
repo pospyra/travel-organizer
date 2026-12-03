@@ -1,0 +1,2 @@
+import {test} from 'node:test';import assert from 'node:assert/strict';import {rubles,total,safeUrl} from './model.js';
+test('currency totals',()=>{assert.equal(rubles({amount:450,rate:2.6}),1170);assert.equal(total([{amount:450,rate:2.6},{amount:20000,rate:.0032}]),1234);});test('reject active URL schemes',()=>{assert.equal(safeUrl('javascript:alert(1)'),null);assert.equal(safeUrl('https://example.com'),'https://example.com/');});

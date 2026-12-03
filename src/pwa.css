@@ -1,0 +1,20 @@
+.pwa-notice {
+  position: fixed;
+  z-index: 10000;
+  inset: max(12px, env(safe-area-inset-top)) 12px auto;
+  margin: 0 auto;
+  max-width: 680px;
+  padding: 14px 16px;
+  border: 1px solid #b8d5cb;
+  border-radius: 14px;
+  background: #edf7f2;
+  color: #183e36;
+  box-shadow: 0 8px 28px rgb(15 38 32 / 18%);
+  font: 600 15px/1.45 system-ui, sans-serif;
+}
+
+.pwa-notice--error {
+  border-color: #e4b8aa;
+  background: #fff1ec;
+  color: #702f22;
+}

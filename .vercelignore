@@ -1,0 +1,8 @@
+materials/
+.playwright-mcp/
+docs/checks/
+.env
+.env.*
+*.local
+supabase/.temp/
+supabase/.branches/
