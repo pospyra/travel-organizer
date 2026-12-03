@@ -15,10 +15,14 @@
 агентом; установка Docker на компьютер владельца для публикации не требуется.
 Полную проверку схемы выполняет одноразовый GitHub runner, который затем завершается.
 
-1. Причина первого Vercel failure установлена по логу владельца: `check-dist.mjs` отклонял
-   автоматически добавленный `VITE_VERCEL_GIT_REPO_ID`. Исправление разрешает по точным именам
-   [документированные публичные метаданные Vercel](https://vercel.com/docs/environment-variables/framework-environment-variables),
-   сохраняя запрет неизвестных VITE-переменных и проверки секретов в dist.
+1. Причины двух Vercel failures установлены по логам владельца: `check-dist.mjs` отклонял
+   автоматически добавленные `VITE_VERCEL_GIT_REPO_ID` и затем
+   `VITE_VERCEL_OBSERVABILITY_CLIENT_CONFIG`. Перечень служебных переменных платформы
+   меняется, поэтому его больше не используют как перечень клиентских настроек.
+   Vite явно экспортирует только `VITE_SUPABASE_URL` и `VITE_SUPABASE_PUBLISHABLE_KEY`;
+   автоматическая публикация всех `VITE_*` отключена. Пространство `VITE_VERCEL_*`
+   допускается только как окружение сборщика и не экспортируется приложением в клиент.
+   Запрет неизвестных VITE-настроек приложения и проверки файлов/секретов в dist сохранены.
 2. Проверить Hobby, branch `main`, Framework Vite, Root Directory `.`, Node 22.x.
    Install Command `npm ci`; Build Command и Output Directory брать из `vercel.json`
    (`npm test && npm run build && npm run check:dist`, `dist`). Для текущего локального
@@ -223,8 +227,12 @@ GitHub repo → Settings → Secrets and variables → Actions. Для секр�
 | VITE_SUPABASE_URL | Vercel Production env, локально .env.local | Публичный API URL; пока не потребляется UI |
 | VITE_SUPABASE_PUBLISHABLE_KEY | Vercel Production env, локально .env.local | Публичный клиентский ключ; пока не потребляется UI |
 
-Любая переменная `VITE_*` доступна пользователю в JS. Пароли, service_role, `sb_secret_*`,
-CLI-токены туда не помещать. .env.local/.vercel не коммитятся; файл .env.example пустой.
+В стандартном Vite все `VITE_*` предназначены для браузера. В этом проекте автоматический
+экспорт отключён: явно передаются только две настройки приложения из таблицы выше.
+Значения этих двух настроек публичные. Переменные `VITE_VERCEL_*` используются платформой
+при сборке, но не добавляются в клиентский `import.meta.env` конфигурацией приложения.
+Пароли, service_role, `sb_secret_*`, CLI-токены не помещать в клиентские настройки.
+.env.local/.vercel не коммитятся; файл .env.example пустой.
 Production-секреты не доступны PR-validation и не выводятся в лог. Доступ к изменению main
 и workflow давать только доверенному владельцу: код, выполняемый с секретами, должен быть проверен.
 Не включать shell tracing/debug с секретами; при утечке отозвать/заменить токен, а не только удалить файл.

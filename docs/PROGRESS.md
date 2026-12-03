@@ -3,6 +3,47 @@
 Обновлено: 03.12.2026. Требования: [TRAVEL_APP_SPEC.md](TRAVEL_APP_SPEC.md).
 Последовательность, архитектурные решения, критерии: [implementation-plan.md](implementation-plan.md).
 
+## Сессия 5: отделение окружения платформы от клиентских настроек
+
+Получен новый Vercel failure: `VITE_VERCEL_OBSERVABILITY_CLIENT_CONFIG` отсутствовал в
+конечном перечне метаданных. До исправления дефект воспроизведён локально.
+Предыдущее перечисление переменных оказалось неполным; стратегия изменяется на явный
+экспорт только двух клиентских настроек средствами Vite.
+
+Критерии и проверки до изменения:
+
+- Нынешние Observability и будущие `VITE_VERCEL_*` не останавливают сборку.
+- Автоматический экспорт `VITE_*` отключён; разрешены только точные имена двух
+  клиентских Supabase-настроек. Секреты/метаданные платформы не входят в JS даже при
+  использовании всего `import.meta.env`, а PROD/MODE/BASE_URL продолжают работать.
+- Сохраняются запрет неизвестных VITE-настроек приложения, состав dist и обнаружение
+  известных форматов секретов. Проверка — CLI-регрессии и реальная fixture-сборка Vite.
+- После реализации: полные Node tests, production build, check:dist с Observability,
+  независимое ревью, commit/push в разрешённый публичный main и полный облачный CI.
+
+Реализация и локальные результаты:
+
+- В vite.config.js установлено envPrefix: [], loadEnv и define передают только точные
+  VITE_SUPABASE_URL / VITE_SUPABASE_PUBLISHABLE_KEY. Встроенные значения Vite сохранены.
+- Guard принимает пространство VITE_VERCEL_* только как окружение сборки; неизвестные
+  VITE-настройки приложения и прежние запрещённые файлы/форматы секретов отклоняются.
+- scripts/browser-env.test.js собирает настоящий временный проект этим Vite config,
+  проверяет отсутствие Observability/future/secret/dotenv-маркеров в JS и выполняет только
+  синтетический бандл через node:vm. Проверены значения разрешённых ключей, полный env,
+  undefined платформенных свойств, PROD/MODE/BASE_URL. Нет привязки к синтаксису минификатора.
+- Полная локальная команда Vercel test → build → check:dist выполнена с добавленными
+  VITE_VERCEL_OBSERVABILITY_CLIENT_CONFIG и VITE_VERCEL_FUTURE_PLATFORM_FIELD:
+  tests 12/12 PASS, build успешен, check:dist успешен; Node 22.23.5.
+- Независимое ревью всех шести файлов (включая новый тест) завершено без замечаний;
+  git diff --check без ошибок. После commit/push полный результат облачного CI проверяется
+  для нового main в [Actions](https://github.com/pospyra/travel-organizer/actions).
+
+Полный список файлов: vite.config.js, scripts/check-dist.mjs, scripts/check-dist.test.js,
+scripts/browser-env.test.js, docs/cloud-deployment.md, docs/PROGRESS.md.
+Рабочие БД и локальные данные не изменяются; платные продукты Observability/Analytics
+не подключаются этой правкой. Для реального Ready всё ещё нужен новый Vercel deployment
+из исправленного main. Дополнительных вопросов владельцу нет.
+
 ## Сессия 4: исправление сборки Vercel и разрешение публичного кода
 
 - Владелец явно разрешил публичный репозиторий без личных материалов/секретов.

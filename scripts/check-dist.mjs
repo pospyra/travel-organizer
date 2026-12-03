@@ -2,30 +2,11 @@ import { readdir, readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
 const allowed = /^(?:index\.html|sw\.js|manifest\.webmanifest|icon\.svg|icon-(?:192|512)\.png|assets\/[\w.-]+\.(?:js|css))$/;
-// Vercel injects documented public framework metadata into Vite builds.
-// Keep explicit names: a blanket VITE_VERCEL_* exception could admit secrets.
-// https://vercel.com/docs/environment-variables/framework-environment-variables
+// Vite excludes VITE_VERCEL_* from automatic client exposure, so deployment
+// metadata does not need to be individually allowlisted here.
 const allowedBrowserEnv = new Set([
   'VITE_SUPABASE_URL',
   'VITE_SUPABASE_PUBLISHABLE_KEY',
-  'VITE_VERCEL_ENV',
-  'VITE_VERCEL_TARGET_ENV',
-  'VITE_VERCEL_URL',
-  'VITE_VERCEL_BRANCH_URL',
-  'VITE_VERCEL_PROJECT_PRODUCTION_URL',
-  'VITE_VERCEL_DEPLOYMENT_ID',
-  'VITE_VERCEL_PROJECT_ID',
-  'VITE_VERCEL_GIT_PROVIDER',
-  'VITE_VERCEL_GIT_REPO_SLUG',
-  'VITE_VERCEL_GIT_REPO_OWNER',
-  'VITE_VERCEL_GIT_REPO_ID',
-  'VITE_VERCEL_GIT_COMMIT_REF',
-  'VITE_VERCEL_GIT_COMMIT_SHA',
-  'VITE_VERCEL_GIT_COMMIT_MESSAGE',
-  'VITE_VERCEL_GIT_COMMIT_AUTHOR_LOGIN',
-  'VITE_VERCEL_GIT_COMMIT_AUTHOR_NAME',
-  'VITE_VERCEL_GIT_PREVIOUS_SHA',
-  'VITE_VERCEL_GIT_PULL_REQUEST_ID',
 ]);
 async function check(dir, relative = '') {
   for (const entry of await readdir(dir, { withFileTypes: true })) {
@@ -46,7 +27,7 @@ async function check(dir, relative = '') {
   }
 }
 for (const name of Object.keys(process.env)) {
-  if (name.startsWith('VITE_') && !allowedBrowserEnv.has(name)) {
+  if (name.startsWith('VITE_') && !name.startsWith('VITE_VERCEL_') && !allowedBrowserEnv.has(name)) {
     throw new Error(`Unapproved browser environment variable: ${name}`);
   }
 }

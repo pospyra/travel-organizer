@@ -20,27 +20,13 @@ async function fixture(run) {
   }
 }
 
-test('production guard accepts Vercel public metadata injected during a real CLI invocation', async () => {
+test('production guard accepts Vercel-managed build metadata without treating it as app client env', async () => {
   await fixture(async ({ check }) => {
     const result = check({
-      VITE_VERCEL_GIT_REPO_ID: '117716146',
-      VITE_VERCEL_GIT_REPO_SLUG: 'travel-organizer',
-      VITE_VERCEL_GIT_REPO_OWNER: 'example',
-      VITE_VERCEL_GIT_PROVIDER: 'github',
-      VITE_VERCEL_GIT_COMMIT_SHA: 'a'.repeat(40),
-      VITE_VERCEL_GIT_COMMIT_REF: 'main',
-      VITE_VERCEL_GIT_COMMIT_MESSAGE: 'Test deployment',
-      VITE_VERCEL_GIT_COMMIT_AUTHOR_LOGIN: 'example',
-      VITE_VERCEL_GIT_COMMIT_AUTHOR_NAME: 'Example',
-      VITE_VERCEL_GIT_PREVIOUS_SHA: 'b'.repeat(40),
-      VITE_VERCEL_GIT_PULL_REQUEST_ID: '',
+      VITE_VERCEL_OBSERVABILITY_CLIENT_CONFIG: '{"test":true}',
+      VITE_VERCEL_FUTURE_METADATA_MARKER: 'future-metadata',
+      VITE_VERCEL_SECRET_MARKER: 'platform-secret-marker',
       VITE_VERCEL_ENV: 'production',
-      VITE_VERCEL_TARGET_ENV: 'production',
-      VITE_VERCEL_URL: 'deployment.example.invalid',
-      VITE_VERCEL_BRANCH_URL: 'branch.example.invalid',
-      VITE_VERCEL_PROJECT_PRODUCTION_URL: 'app.example.invalid',
-      VITE_VERCEL_DEPLOYMENT_ID: 'dpl_test',
-      VITE_VERCEL_PROJECT_ID: 'prj_test',
       VITE_SUPABASE_URL: 'https://example.invalid',
       VITE_SUPABASE_PUBLISHABLE_KEY: 'test-public-key',
     });
@@ -50,7 +36,7 @@ test('production guard accepts Vercel public metadata injected during a real CLI
 
 test('production guard still rejects privileged and unknown browser environment names', async () => {
   await fixture(async ({ check }) => {
-    for (const name of ['VITE_SERVICE_ROLE_KEY', 'VITE_DATABASE_PASSWORD', 'VITE_VERCEL_SECRET', 'VITE_UNAPPROVED']) {
+    for (const name of ['VITE_SERVICE_ROLE_KEY', 'VITE_DATABASE_PASSWORD', 'VITE_UNAPPROVED']) {
       const result = check({ [name]: 'test-value' });
       assert.notEqual(result.status, 0, name);
       assert.match(result.stderr, new RegExp(`Unapproved browser environment variable: ${name}`));

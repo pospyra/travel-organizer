@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
-import { defineConfig } from 'vite';
+import { defineConfig, loadEnv } from 'vite';
 
 const PUBLIC_SHELL_FILES = [
   'index.html',
@@ -77,7 +77,21 @@ export function offlineShellPlugin() {
   };
 }
 
-export default defineConfig({
-  base: './',
-  plugins: [offlineShellPlugin()],
+export default defineConfig(({ mode }) => {
+  // Platform and user-defined VITE_* variables must not be copied wholesale into
+  // the browser bundle. Only the two public Supabase client settings are exposed.
+  const appEnv = loadEnv(mode, process.cwd(), [
+    'VITE_SUPABASE_URL',
+    'VITE_SUPABASE_PUBLISHABLE_KEY',
+  ]);
+
+  return {
+    base: './',
+    envPrefix: [],
+    define: {
+      'import.meta.env.VITE_SUPABASE_URL': JSON.stringify(appEnv.VITE_SUPABASE_URL ?? ''),
+      'import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY': JSON.stringify(appEnv.VITE_SUPABASE_PUBLISHABLE_KEY ?? ''),
+    },
+    plugins: [offlineShellPlugin()],
+  };
 });
