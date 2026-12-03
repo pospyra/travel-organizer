@@ -37,6 +37,12 @@
 - Независимое ревью всех шести файлов (включая новый тест) завершено без замечаний;
   git diff --check без ошибок. После commit/push полный результат облачного CI проверяется
   для нового main в [Actions](https://github.com/pospyra/travel-organizer/actions).
+- Исправление отправлено коммитом `2f966ae`. Облачный
+  [run 47104984664](https://github.com/pospyra/travel-organizer/actions/runs/47104984664)
+  завершился success: tests 12/12, build/check:dist, migration/reset, lint без ошибок,
+  все 45 pgTAP assertions PASS. Production job skipped; проект владельца не мигрировался,
+  реального Vercel Ready этот CI не подтверждает. Результат записывается docs-only коммитом
+  с [skip ci], без повторного полного прогона неизменившегося кода.
 
 Полный список файлов: vite.config.js, scripts/check-dist.mjs, scripts/check-dist.test.js,
 scripts/browser-env.test.js, docs/cloud-deployment.md, docs/PROGRESS.md.
